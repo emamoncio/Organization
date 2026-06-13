@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meridian — your week, in view</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F7F4; --surface:#FFFFFF; --ink:#1B2230; --ink-soft:#55606F;
+    --line:#E4E6E0; --line-soft:#EEF0EB;
+    --work:#0E7C7B; --research:#5B57A6; --personal:#C46A3B; --travel:#3E7CB1;
+    --accent:#0E7C7B; --danger:#B4453C; --good:#3F8A5B; --warn:#C8902B;
+    --shadow:0 1px 2px rgba(27,34,48,.05),0 6px 18px rgba(27,34,48,.06);
+    --r:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"IBM Plex Sans",system-ui,sans-serif;
+    background:var(--paper); color:var(--ink);
+    -webkit-font-smoothing:antialiased; line-height:1.45;
+  }
+  .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+  button{font-family:inherit; cursor:pointer}
+  input,select,textarea{font-family:inherit; font-size:14px}
+
+  /* top bar */
+  header.topbar{
+    position:sticky; top:0; z-index:40;
+    background:rgba(246,247,244,.85); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+    display:flex; align-items:center; gap:18px;
+    padding:12px 20px; flex-wrap:wrap;
+  }
+  .wordmark{display:flex; align-items:baseline; gap:9px; margin-right:6px}
+  .wordmark .mark{font-family:"Fraunces",serif; font-weight:600; font-size:22px; letter-spacing:-.01em}
+  .wordmark .mark b{color:var(--accent)}
+  .wordmark .tag{font-size:12px; color:var(--ink-soft); letter-spacing:.02em}
+  nav.tabs{display:flex; gap:2px; background:var(--line-soft); padding:3px; border-radius:10px}
+  nav.tabs button{
+    border:0; background:transparent; padding:7px 14px; border-radius:8px;
+    font-size:13px; font-weight:500; color:var(--ink-soft);
+  }
+  nav.tabs button.on{background:var(--surface); color:var(--ink); box-shadow:var(--shadow)}
+  .spacer{flex:1}
+  .ghost{
+    border:1px solid var(--line); background:var(--surface); color:var(--ink-soft);
+    border-radius:8px; padding:7px 11px; font-size:12.5px; font-weight:500;
+  }
+  .ghost:hover{color:var(--ink); border-color:#d2d5cd}
+
+  main{padding:22px 20px 60px; max-width:1240px; margin:0 auto}
+
+  /* domain pills */
+  .domainbar{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; align-items:center}
+  .pill{
+    border:1px solid var(--line); background:var(--surface); border-radius:999px;
+    padding:6px 13px 6px 11px; font-size:12.5px; font-weight:500; color:var(--ink-soft);
+    display:inline-flex; align-items:center; gap:7px;
+  }
+  .pill .dot{width:8px; height:8px; border-radius:50%}
+  .pill.on{color:var(--ink); border-color:transparent; box-shadow:inset 0 0 0 1.5px currentColor}
+  .pill.all.on{box-shadow:inset 0 0 0 1.5px var(--ink)}
+
+  /* board layout */
+  .boardwrap{display:grid; grid-template-columns:236px 1fr; gap:20px; align-items:start}
+  .rail{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--r);
+    padding:10px; position:sticky; top:78px;
+  }
+  .rail h3{font-size:11px; text-transform:uppercase; letter-spacing:.09em; color:var(--ink-soft); margin:6px 8px 8px; font-weight:600}
+  .projitem{
+    display:flex; align-items:center; gap:9px; padding:8px 9px; border-radius:9px;
+    font-size:13.5px; color:var(--ink); cursor:pointer; border:1px solid transparent;
+  }
+  .projitem:hover{background:var(--line-soft)}
+  .projitem.on{background:var(--paper); border-color:var(--line)}
+  .projitem .bar{width:3px; height:16px; border-radius:2px; flex:none}
+  .projitem .nm{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .projitem .ct{font-size:11px; color:var(--ink-soft)}
+  .railadd{width:100%; text-align:left; border:1px dashed var(--line); background:transparent;
+    color:var(--ink-soft); border-radius:9px; padding:9px; font-size:13px; margin-top:6px}
+  .railadd:hover{color:var(--ink); border-color:#cdd0c8}
+
+  .columns{display:grid; grid-template-columns:repeat(4,1fr); gap:14px}
+  .col{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:12px; min-height:120px}
+  .col.drag{border-color:var(--accent); background:#f2faf8}
+  .col h4{margin:0 0 10px; font-size:11.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-soft);
+    display:flex; justify-content:space-between; align-items:center; font-weight:600}
+  .col h4 .n{background:var(--line-soft); border-radius:999px; padding:1px 8px; font-size:11px; color:var(--ink-soft)}
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--line);
+    border-radius:9px; padding:10px 11px; margin-bottom:9px; box-shadow:var(--shadow); cursor:grab;
+  }
+  .card:active{cursor:grabbing}
+  .card .t{font-size:13.5px; font-weight:500; margin-bottom:6px}
+  .card .meta{display:flex; gap:7px; align-items:center; flex-wrap:wrap; font-size:11px; color:var(--ink-soft)}
+  .chip{display:inline-flex; align-items:center; gap:4px; border-radius:6px; padding:2px 7px; font-size:10.5px; font-weight:500; background:var(--line-soft)}
+  .chip.due{background:#eef4f3; color:#2a5b58}
+  .chip.over{background:#fbecea; color:var(--danger)}
+  .chip.soon{background:#fdf4e3; color:#8a6210}
+  .addcard{width:100%; border:1px dashed var(--line); background:transparent; color:var(--ink-soft);
+    border-radius:9px; padding:8px; font-size:12.5px}
+  .addcard:hover{color:var(--ink); border-color:#cdd0c8}
+
+  /* snapshot */
+  .snapctl{display:flex; gap:10px; align-items:center; margin-bottom:18px; flex-wrap:wrap}
+  .dossier{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--r);
+    padding:38px 42px; box-shadow:var(--shadow); max-width:860px; margin:0 auto;
+  }
+  .dossier .crest{display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid var(--ink); padding-bottom:14px; margin-bottom:4px}
+  .dossier .crest .eyebrow{font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:6px}
+  .dossier .crest h1{font-family:"Fraunces",serif; font-weight:600; font-size:30px; margin:0; letter-spacing:-.01em; line-height:1.1}
+  .dossier .crest .wk{font-family:"IBM Plex Mono",monospace; font-size:13px; color:var(--ink-soft); text-align:right}
+  .dossier .lead{color:var(--ink-soft); font-size:13.5px; margin:14px 0 24px}
+  .ds-proj{margin-bottom:22px}
+  .ds-proj .ph{display:flex; align-items:center; gap:9px; margin-bottom:9px}
+  .ds-proj .ph .bar{width:4px; height:18px; border-radius:2px}
+  .ds-proj .ph h2{font-size:15px; margin:0; font-weight:600}
+  .ds-proj .ph .small{font-size:11.5px; color:var(--ink-soft); margin-left:auto; font-family:"IBM Plex Mono",monospace}
+  .ds-row{display:flex; gap:10px; padding:7px 0; border-top:1px solid var(--line-soft); font-size:13px; align-items:baseline}
+  .ds-row .st{font-size:10px; text-transform:uppercase; letter-spacing:.06em; min-width:74px; font-weight:600; color:var(--ink-soft)}
+  .ds-row .st.doing{color:var(--accent)} .ds-row .st.blocked{color:var(--danger)} .ds-row .st.todo{color:var(--ink-soft)}
+  .ds-row .dd{margin-left:auto; font-family:"IBM Plex Mono",monospace; font-size:11.5px; color:var(--ink-soft); white-space:nowrap}
+  .ds-row .dd.over{color:var(--danger)}
+  .dossier .foot{margin-top:26px; border-top:1px solid var(--line); padding-top:12px; font-size:11px; color:var(--ink-soft); display:flex; justify-content:space-between}
+
+  /* finances */
+  .fin-tiles{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:22px}
+  .ftile{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:16px 18px; min-width:170px; box-shadow:var(--shadow); border-top:3px solid var(--line)}
+  .ftile .nm{font-size:12.5px; color:var(--ink-soft); display:flex; align-items:center; gap:7px}
+  .ftile .amt{font-family:"IBM Plex Mono",monospace; font-size:24px; font-weight:500; margin-top:8px; letter-spacing:-.01em}
+  .ftile.total{background:var(--ink); color:#fff; border-top-color:var(--accent)}
+  .ftile.total .nm{color:#aeb6c2}
+  .fin-head{display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap}
+  table.tx{width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); overflow:hidden}
+  table.tx th{font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); text-align:left; padding:10px 12px; background:var(--line-soft); font-weight:600}
+  table.tx td{padding:10px 12px; border-top:1px solid var(--line-soft); font-size:13px}
+  table.tx td.amt{font-family:"IBM Plex Mono",monospace; text-align:right; white-space:nowrap}
+  table.tx tr td .del{border:0; background:none; color:var(--ink-soft); font-size:15px}
+  table.tx tr td .del:hover{color:var(--danger)}
+
+  /* modal */
+  .scrim{position:fixed; inset:0; background:rgba(27,34,48,.4); backdrop-filter:blur(2px); z-index:80;
+    display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; overflow:auto}
+  .modal{background:var(--surface); border-radius:14px; width:100%; max-width:520px; box-shadow:0 24px 60px rgba(27,34,48,.28); overflow:hidden}
+  .modal .mh{display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--line)}
+  .modal .mh h3{margin:0; font-size:15px; font-weight:600}
+  .modal .mh .x{border:0; background:none; font-size:20px; color:var(--ink-soft); line-height:1}
+  .modal .mb{padding:18px 20px; display:grid; gap:13px}
+  .modal .mf{padding:14px 20px; border-top:1px solid var(--line); display:flex; gap:10px; justify-content:space-between; align-items:center}
+  label.fld{display:grid; gap:5px; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); font-weight:600}
+  label.fld input, label.fld select, label.fld textarea{
+    border:1px solid var(--line); border-radius:8px; padding:9px 10px; color:var(--ink); background:var(--paper);
+    font-weight:400; text-transform:none; letter-spacing:0;
+  }
+  label.fld input:focus, label.fld select:focus, label.fld textarea:focus{outline:2px solid var(--accent); outline-offset:0; border-color:transparent; background:#fff}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:13px}
+  .primary{background:var(--accent); color:#fff; border:0; border-radius:8px; padding:9px 16px; font-size:13.5px; font-weight:500}
+  .primary:hover{filter:brightness(1.05)}
+  .link-row{display:flex; gap:8px}
+  .link-row input{flex:1}
+  .link-list{display:grid; gap:6px}
+  .link-list a{font-size:12.5px; color:var(--accent); text-decoration:none; display:flex; justify-content:space-between; align-items:center; background:var(--paper); border:1px solid var(--line); border-radius:7px; padding:6px 9px}
+  .link-list a:hover{text-decoration:underline}
+  .gcal{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--ink-soft); border:1px solid var(--line); border-radius:8px; padding:7px 11px; text-decoration:none; background:var(--paper)}
+  .gcal:hover{color:var(--ink); border-color:#cdd0c8}
+  .del-btn{border:0; background:none; color:var(--danger); font-size:12.5px; font-weight:500}
+  .relchips{display:flex; flex-wrap:wrap; gap:6px}
+  .sub-list{display:grid; gap:5px}
+  .sub-row{display:flex; align-items:center; gap:9px; background:var(--paper); border:1px solid var(--line); border-radius:7px; padding:7px 9px; font-size:13px}
+  .sub-row input[type=checkbox]{width:15px; height:15px; accent-color:var(--accent); flex:none}
+  .sub-row span{flex:1}
+  .sub-row span.done{text-decoration:line-through; color:var(--ink-soft)}
+  .sub-row button{border:0; background:none; color:var(--ink-soft); font-size:15px; line-height:1}
+  .sub-row button:hover{color:var(--danger)}
+  .relchips .rc{font-size:11px; background:var(--line-soft); border-radius:6px; padding:3px 8px; display:flex; align-items:center; gap:5px}
+  .relchips .rc b{border:0; background:none; cursor:pointer; color:var(--ink-soft)}
+
+  .empty{text-align:center; color:var(--ink-soft); padding:48px 20px; font-size:14px}
+  .empty b{display:block; color:var(--ink); font-size:15px; margin-bottom:6px; font-weight:600}
+
+  @media (max-width:880px){
+    .boardwrap{grid-template-columns:1fr}
+    .rail{position:static}
+    .columns{grid-template-columns:1fr 1fr}
+    .dossier{padding:26px 22px}
+  }
+  @media (max-width:560px){
+    .columns{display:flex; overflow-x:auto; gap:12px; padding-bottom:6px}
+    .col{min-width:78vw}
+    .two{grid-template-columns:1fr}
+  }
+  @media print{
+    header.topbar, .domainbar, .snapctl, nav.tabs, .ghost{display:none !important}
+    body{background:#fff}
+    main{padding:0}
+    .dossier{box-shadow:none; border:none; max-width:none; padding:0}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wordmark">
+    <span class="mark">✱ <b>meridian</b></span>
+    <span class="tag">your week, in view</span>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="board" class="on">Board</button>
+    <button data-tab="snapshot">Snapshot</button>
+    <button data-tab="finances">Finances</button>
+  </nav>
+  <div class="spacer"></div>
+  <button class="ghost" id="exportBtn">Export</button>
+  <button class="ghost" id="importBtn">Import</button>
+  <input type="file" id="importFile" accept="application/json" style="display:none">
+</header>
+
+<main id="app"></main>
+
+<div id="modalRoot"></div>
+
+<script>
+/* ---------- storage (localStorage on your host; in-memory fallback in sandbox) ---------- */
+const KEY="meridian_v1";
+const store=(()=>{ let mem=null;
+  return {
+    read(){ try{const r=localStorage.getItem(KEY); return r?JSON.parse(r):null;}catch(e){return mem;} },
+    write(s){ try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){mem=s;} }
+  };
+})();
+
+const uid=()=> "x"+Math.random().toString(36).slice(2,9);
+const STATUSES=[["todo","To do"],["doing","In progress"],["blocked","Blocked"],["done","Done"]];
+
+function seed(){
+  const work=uid(), research=uid();
+  return {
+    v:1,
+    domains:[
+      {id:"work",name:"Work",color:"#0E7C7B"},
+      {id:"research",name:"Research",color:"#5B57A6"},
+      {id:"personal",name:"Personal",color:"#C46A3B"},
+      {id:"travel",name:"Travel",color:"#3E7CB1"},
+    ],
+    projects:[
+      {id:work,name:"Example project",domainId:"work"},
+      {id:research,name:"Example paper",domainId:"research"},
+    ],
+    cards:[
+      {id:uid(),projectId:work,title:"Edit me, or delete and start fresh",notes:"Click any card to open it.",status:"doing",due:"",priority:"normal",links:[],related:[],createdAt:Date.now()},
+      {id:uid(),projectId:work,title:"Drag cards between columns",notes:"",status:"todo",due:"",priority:"normal",links:[],related:[],createdAt:Date.now()},
+    ],
+    finance:{ cards:[], txns:[] },
+    settings:{ snapDomain:"work", currency:"CHF" }
+  };
+}
+let state=store.read()||seed();
+function save(){ store.write(state); }
+
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const domain=id=>state.domains.find(d=>d.id===id);
+const project=id=>state.projects.find(p=>p.id===id);
+const cardsOf=pid=>state.cards.filter(c=>c.projectId===pid);
+function fmtDate(iso){ if(!iso)return""; const [y,m,d]=iso.split("-"); return new Date(y,m-1,d).toLocaleDateString(undefined,{month:"short",day:"numeric"}); }
+function todayISO(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function dueClass(iso){ if(!iso)return""; const t=todayISO(); if(iso<t)return"over"; const dd=new Date(iso)-new Date(t); if(dd<=4*864e5)return"soon"; return"due"; }
+function money(n){ return (state.settings.currency||"CHF")+" "+Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+let view="board";
+let activeDomain="all";
+let activeProject=null;
+
+/* ---------- google calendar link ---------- */
+function gcalUrl(c){
+  if(!c.due) return "";
+  const start=c.due.replace(/-/g,"");
+  const nd=new Date(c.due); nd.setDate(nd.getDate()+1);
+  const end=nd.toISOString().slice(0,10).replace(/-/g,"");
+  const pr=project(c.projectId);
+  const det=[c.notes||"", ...(c.links||[]).map(l=>l.url)].filter(Boolean).join("\n");
+  const text=encodeURIComponent(c.title+(pr?` — ${pr.name}`:""));
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&dates=${start}/${end}&details=${encodeURIComponent(det)}`;
+}
+
+/* ---------- render router ---------- */
+function render(){
+  const app=$("#app");
+  if(view==="board") app.innerHTML=boardHTML();
+  else if(view==="snapshot") app.innerHTML=snapshotHTML();
+  else app.innerHTML=financesHTML();
+  wire();
+}
+
+/* ---------- BOARD ---------- */
+function visibleProjects(){
+  return state.projects.filter(p=> activeDomain==="all" || p.domainId===activeDomain);
+}
+function boardHTML(){
+  const proj= activeProject && project(activeProject) ? project(activeProject) : visibleProjects()[0];
+  if(activeProject!==(proj&&proj.id)) activeProject=proj?proj.id:null;
+  let rail=`<aside class="rail"><h3>Projects</h3>`;
+  state.domains.forEach(d=>{
+    const ps=state.projects.filter(p=>p.domainId===d.id && (activeDomain==="all"||activeDomain===d.id));
+    if(activeDomain!=="all" && activeDomain!==d.id) return;
+    ps.forEach(p=>{
+      const open=cardsOf(p.id).filter(c=>c.status!=="done").length;
+      rail+=`<div class="projitem ${proj&&proj.id===p.id?"on":""}" data-proj="${p.id}">
+        <span class="bar" style="background:${d.color}"></span>
+        <span class="nm">${esc(p.name)}</span><span class="ct">${open}</span></div>`;
+    });
+  });
+  rail+=`<button class="railadd" id="addProj">+ New project</button></aside>`;
+
+  let main;
+  if(!proj){
+    main=`<div class="col" style="grid-column:1/-1"><div class="empty"><b>No projects yet</b>Add a project to start a board for it.</div></div>`;
+  }else{
+    const d=domain(proj.domainId);
+    main=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <span class="bar" style="display:inline-block;width:4px;height:20px;border-radius:2px;background:${d.color}"></span>
+      <h2 style="margin:0;font-size:18px;font-weight:600">${esc(proj.name)}</h2>
+      <span class="chip" style="background:${d.color}1a;color:${d.color}">${d.name}</span>
+      <button class="ghost" id="renameProj" style="margin-left:auto">Rename</button>
+      <button class="ghost" id="delProj">Delete</button>
+    </div><div class="columns">`;
+    STATUSES.forEach(([s,label])=>{
+      const cs=cardsOf(proj.id).filter(c=>c.status===s).sort((a,b)=>(a.due||"9999")<(b.due||"9999")?-1:1);
+      main+=`<div class="col" data-status="${s}"><h4>${label}<span class="n">${cs.length}</span></h4>`;
+      cs.forEach(c=>{
+        const dc=dueClass(c.due);
+        main+=`<div class="card" draggable="true" data-card="${c.id}" style="border-left-color:${d.color}">
+          <div class="t">${esc(c.title)}</div>
+          <div class="meta">
+            ${c.due?`<span class="chip ${dc}">${dc==="over"?"⚑ ":""}${fmtDate(c.due)}</span>`:""}
+            ${(c.links&&c.links.length)?`<span class="chip">🔗 ${c.links.length}</span>`:""}
+            ${(c.related&&c.related.length)?`<span class="chip">↔ ${c.related.length}</span>`:""}
+            ${(c.subtasks&&c.subtasks.length)?`<span class="chip" ${c.subtasks.every(s=>s.done)?'style="background:#e8f3ec;color:#3F8A5B"':""}>✓ ${c.subtasks.filter(s=>s.done).length}/${c.subtasks.length}</span>`:""}
+            ${c.priority==="high"?`<span class="chip" style="background:#fbecea;color:#B4453C">High</span>`:""}
+          </div></div>`;
+      });
+      main+=`<button class="addcard" data-add="${s}">+ Add card</button></div>`;
+    });
+    main+=`</div>`;
+  }
+  return `<div class="domainbar">${domainPills()}</div><div class="boardwrap">${rail}<section>${main}</section></div>`;
+}
+function domainPills(){
+  let h=`<button class="pill all ${activeDomain==="all"?"on":""}" data-dom="all">All</button>`;
+  state.domains.forEach(d=>{
+    h+=`<button class="pill ${activeDomain===d.id?"on":""}" data-dom="${d.id}" style="${activeDomain===d.id?`color:${d.color}`:""}">
+      <span class="dot" style="background:${d.color}"></span>${d.name}</button>`;
+  });
+  return h;
+}
+
+/* ---------- SNAPSHOT ---------- */
+function snapshotHTML(){
+  const dom=domain(state.settings.snapDomain)||state.domains[0];
+  const opts=state.domains.map(d=>`<option value="${d.id}" ${d.id===dom.id?"selected":""}>${d.name}</option>`).join("");
+  const wk=new Date().toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"});
+  const projs=state.projects.filter(p=>p.domainId===dom.id);
+  let body="";
+  let liveCount=0;
+  projs.forEach(p=>{
+    const live=cardsOf(p.id).filter(c=>c.status!=="done");
+    if(!live.length) return;
+    liveCount+=live.length;
+    const order={doing:0,blocked:1,todo:2};
+    live.sort((a,b)=> (order[a.status]-order[b.status]) || ((a.due||"9999")<(b.due||"9999")?-1:1));
+    body+=`<div class="ds-proj"><div class="ph"><span class="bar" style="background:${dom.color}"></span>
+      <h2>${esc(p.name)}</h2><span class="small">${live.length} open</span></div>`;
+    live.forEach(c=>{
+      const st=c.status; const lbl=STATUSES.find(s=>s[0]===st)[1];
+      const over=c.due&&c.due<todayISO();
+      body+=`<div class="ds-row"><span class="st ${st}">${lbl}</span><span>${esc(c.title)}</span>
+        ${c.due?`<span class="dd ${over?"over":""}">${over?"overdue · ":""}${fmtDate(c.due)}</span>`:""}</div>`;
+    });
+    body+=`</div>`;
+  });
+  if(!body) body=`<div class="empty"><b>Nothing open in ${dom.name}</b>Add cards on the board and they'll appear here.</div>`;
+  return `<div class="snapctl">
+      <label class="fld" style="flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;color:var(--ink)">
+        Snapshot of <select id="snapDom" style="border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff">${opts}</select></label>
+      <button class="ghost" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+    <article class="dossier">
+      <div class="crest"><div><div class="eyebrow">${esc(dom.name)} · Weekly brief</div>
+        <h1>Monday Snapshot</h1></div>
+        <div class="wk">Week of<br>${wk}</div></div>
+      <p class="lead">${liveCount} open item${liveCount===1?"":"s"} across ${projs.filter(p=>cardsOf(p.id).some(c=>c.status!=="done")).length} project${projs.length===1?"":"s"}. In-progress and blocked work shown first.</p>
+      ${body}
+      <div class="foot"><span>meridian</span><span class="mono">generated ${new Date().toLocaleDateString()}</span></div>
+    </article>`;
+}
+
+/* ---------- FINANCES ---------- */
+function financesHTML(){
+  const f=state.finance;
+  const month=(state._finMonth)|| new Date().toISOString().slice(0,7);
+  const inMonth=f.txns.filter(t=>(t.date||"").slice(0,7)===month);
+  const totalsByCard={}; let total=0;
+  inMonth.forEach(t=>{ totalsByCard[t.cardId]=(totalsByCard[t.cardId]||0)+Number(t.amount||0); total+=Number(t.amount||0); });
+  let tiles=`<div class="ftile total"><div class="nm">Total · ${month}</div><div class="amt">${money(total)}</div></div>`;
+  f.cards.forEach(c=>{
+    tiles+=`<div class="ftile" style="border-top-color:${c.color||"#999"}"><div class="nm"><span class="dot" style="width:9px;height:9px;border-radius:50%;background:${c.color||"#999"};display:inline-block"></span>${esc(c.name)}</div>
+      <div class="amt">${money(totalsByCard[c.id]||0)}</div></div>`;
+  });
+  let rows="";
+  inMonth.sort((a,b)=>a.date<b.date?1:-1).forEach(t=>{
+    const c=f.cards.find(x=>x.id===t.cardId);
+    rows+=`<tr><td class="mono" style="color:var(--ink-soft)">${t.date}</td><td>${esc(t.merchant)}</td>
+      <td>${esc(t.category||"")}</td><td>${c?`<span class="chip" style="background:${(c.color||"#999")}1a;color:${c.color||"#555"}">${esc(c.name)}</span>`:"—"}</td>
+      <td class="amt">${money(t.amount)}</td><td style="text-align:right"><button class="del" data-deltx="${t.id}">×</button></td></tr>`;
+  });
+  if(!inMonth.length) rows=`<tr><td colspan="6"><div class="empty" style="padding:30px"><b>No spending logged for ${month}</b>Add a card, then log a transaction.</div></td></tr>`;
+  return `<div class="fin-tiles">${tiles}</div>
+    <div class="fin-head">
+      <input type="month" id="finMonth" value="${month}" style="border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff">
+      <div class="spacer" style="flex:1"></div>
+      <button class="ghost" id="addFinCard">+ Credit card</button>
+      <button class="primary" id="addTx">+ Log spending</button>
+    </div>
+    <table class="tx"><thead><tr><th>Date</th><th>Merchant</th><th>Category</th><th>Card</th><th style="text-align:right">Amount</th><th></th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
+}
+
+/* ---------- MODALS ---------- */
+function modal(html){ $("#modalRoot").innerHTML=`<div class="scrim" id="scrim"><div class="modal">${html}</div></div>`;
+  $("#scrim").addEventListener("mousedown",e=>{ if(e.target.id==="scrim") closeModal(); }); }
+function closeModal(){ $("#modalRoot").innerHTML=""; }
+
+function cardModal(id,presetStatus){
+  const isNew=!id; const c= isNew? {id:uid(),projectId:activeProject,title:"",notes:"",status:presetStatus||"todo",due:"",priority:"normal",links:[],related:[],createdAt:Date.now()} : {...state.cards.find(x=>x.id===id)};
+  c.links=c.links?[...c.links]:[]; c.related=c.related?[...c.related]:[]; c.subtasks=c.subtasks?c.subtasks.map(s=>({...s})):[];
+  const projOpts=state.projects.map(p=>`<option value="${p.id}" ${p.id===c.projectId?"selected":""}>${esc(p.name)} · ${domain(p.domainId).name}</option>`).join("");
+  const stOpts=STATUSES.map(([s,l])=>`<option value="${s}" ${s===c.status?"selected":""}>${l}</option>`).join("");
+  const otherCards=state.cards.filter(x=>x.id!==c.id);
+  function draw(){
+    const relOpts=`<option value="">Link to another card…</option>`+otherCards.filter(x=>!c.related.includes(x.id)).map(x=>`<option value="${x.id}">${esc(x.title)}</option>`).join("");
+    modal(`
+      <div class="mh"><h3>${isNew?"New card":"Edit card"}</h3><button class="x" id="mx">×</button></div>
+      <div class="mb">
+        <label class="fld">Title<input id="f_title" value="${esc(c.title)}" placeholder="What needs doing?"></label>
+        <div class="two">
+          <label class="fld">Project<select id="f_proj">${projOpts}</select></label>
+          <label class="fld">Status<select id="f_status">${stOpts}</select></label>
+        </div>
+        <div class="two">
+          <label class="fld">Due date<input type="date" id="f_due" value="${c.due||""}"></label>
+          <label class="fld">Priority<select id="f_pri"><option value="normal" ${c.priority!=="high"?"selected":""}>Normal</option><option value="high" ${c.priority==="high"?"selected":""}>High</option></select></label>
+        </div>
+        <label class="fld">Notes<textarea id="f_notes" rows="3" placeholder="Context, next step…">${esc(c.notes)}</textarea></label>
+        <label class="fld">Subtasks ${c.subtasks.length?`<span style="text-transform:none;letter-spacing:0;color:var(--ink-soft);font-weight:400">· ${c.subtasks.filter(s=>s.done).length}/${c.subtasks.length} done</span>`:""}
+          <div class="sub-list" id="subList">${c.subtasks.map((s,i)=>`<div class="sub-row"><input type="checkbox" data-tog="${i}" ${s.done?"checked":""}><span class="${s.done?"done":""}">${esc(s.text)}</span><button data-rmsub="${i}">×</button></div>`).join("")}</div>
+        </label>
+        <div class="link-row"><input id="sub_text" placeholder="Add a step…"><button class="ghost" id="addSub">Add</button></div>
+        <label class="fld">Links
+          <div class="link-list" id="linkList">${c.links.map((l,i)=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label||l.url)}<button data-rmlink="${i}" style="border:0;background:none;color:var(--ink-soft)">×</button></a>`).join("")}</div>
+        </label>
+        <div class="link-row"><input id="lk_label" placeholder="Label (e.g. Concept note)"><input id="lk_url" placeholder="https://…"><button class="ghost" id="addLink">Add</button></div>
+        <label class="fld">Related cards<select id="f_rel">${relOpts}</select></label>
+        <div class="relchips" id="relChips">${c.related.map(rid=>{const r=state.cards.find(x=>x.id===rid); return r?`<span class="rc">↔ ${esc(r.title)}<b data-rmrel="${rid}">×</b></span>`:""}).join("")}</div>
+        ${c.due?`<a class="gcal" href="${gcalUrl(c)}" target="_blank" rel="noopener">📅 Add to Google Calendar</a>`:`<span style="font-size:11.5px;color:var(--ink-soft)">Set a due date to enable the Google Calendar button.</span>`}
+      </div>
+      <div class="mf">
+        ${isNew?`<span></span>`:`<button class="del-btn" id="delCard">Delete card</button>`}
+        <div style="display:flex;gap:10px"><button class="ghost" id="cancel">Cancel</button><button class="primary" id="saveCard">Save</button></div>
+      </div>`);
+    // wire modal
+    $("#mx").onclick=$("#cancel").onclick=closeModal;
+    const pull=()=>{ c.title=$("#f_title").value.trim(); c.projectId=$("#f_proj").value; c.status=$("#f_status").value;
+      c.due=$("#f_due").value; c.priority=$("#f_pri").value; c.notes=$("#f_notes").value; };
+    $("#addLink").onclick=()=>{ pull(); const url=$("#lk_url").value.trim(); if(!url)return;
+      c.links.push({label:$("#lk_label").value.trim(),url}); draw(); };
+    $("#linkList").querySelectorAll("[data-rmlink]").forEach(b=>b.onclick=e=>{e.preventDefault(); pull(); c.links.splice(+b.dataset.rmlink,1); draw();});
+    $("#f_rel").onchange=e=>{ pull(); if(e.target.value){ c.related.push(e.target.value); draw(); } };
+    $("#relChips").querySelectorAll("[data-rmrel]").forEach(b=>b.onclick=()=>{ pull(); c.related=c.related.filter(x=>x!==b.dataset.rmrel); draw(); });
+    $("#addSub").onclick=()=>{ pull(); const t=$("#sub_text").value.trim(); if(!t)return; c.subtasks.push({id:uid(),text:t,done:false}); draw(); };
+    $("#sub_text").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); $("#addSub").click(); } };
+    $("#subList").querySelectorAll("[data-tog]").forEach(b=>b.onclick=()=>{ pull(); c.subtasks[+b.dataset.tog].done=b.checked; draw(); });
+    $("#subList").querySelectorAll("[data-rmsub]").forEach(b=>b.onclick=()=>{ pull(); c.subtasks.splice(+b.dataset.rmsub,1); draw(); });
+    $("#f_due").onchange=()=>{ pull(); draw(); };
+    if(!isNew) $("#delCard").onclick=()=>{ state.cards=state.cards.filter(x=>x.id!==c.id);
+      state.cards.forEach(x=>x.related=(x.related||[]).filter(r=>r!==c.id)); save(); closeModal(); render(); };
+    $("#saveCard").onclick=()=>{ pull(); if(!c.title){ $("#f_title").focus(); return; }
+      const ex=state.cards.find(x=>x.id===c.id);
+      if(ex) Object.assign(ex,c); else state.cards.push(c);
+      activeProject=c.projectId; save(); closeModal(); render(); };
+  }
+  draw();
+}
+
+function projModal(id){
+  const isNew=!id; const p= isNew? {id:uid(),name:"",domainId:(activeDomain!=="all"?activeDomain:"work")} : {...project(id)};
+  const domOpts=state.domains.map(d=>`<option value="${d.id}" ${d.id===p.domainId?"selected":""}>${d.name}</option>`).join("");
+  modal(`<div class="mh"><h3>${isNew?"New project":"Rename project"}</h3><button class="x" id="mx">×</button></div>
+    <div class="mb"><label class="fld">Name<input id="p_name" value="${esc(p.name)}" placeholder="Project name"></label>
+    <label class="fld">Life area<select id="p_dom">${domOpts}</select></label></div>
+    <div class="mf"><span></span><div style="display:flex;gap:10px"><button class="ghost" id="cancel">Cancel</button><button class="primary" id="saveP">Save</button></div></div>`);
+  $("#mx").onclick=$("#cancel").onclick=closeModal;
+  $("#saveP").onclick=()=>{ const nm=$("#p_name").value.trim(); if(!nm){$("#p_name").focus();return;}
+    p.name=nm; p.domainId=$("#p_dom").value; const ex=project(p.id);
+    if(ex) Object.assign(ex,p); else state.projects.push(p);
+    activeProject=p.id; save(); closeModal(); render(); };
+}
+
+function finCardModal(){
+  const colors=["#0E7C7B","#5B57A6","#C46A3B","#3E7CB1","#B4453C","#3F8A5B","#8A6210","#444"];
+  modal(`<div class="mh"><h3>New credit card</h3><button class="x" id="mx">×</button></div>
+    <div class="mb"><label class="fld">Card name<input id="c_name" placeholder="e.g. Amex Platinum"></label>
+    <label class="fld">Colour<div style="display:flex;gap:8px;flex-wrap:wrap" id="cols">${colors.map((c,i)=>`<button data-col="${c}" style="width:26px;height:26px;border-radius:50%;border:2px solid ${i===0?"var(--ink)":"transparent"};background:${c}"></button>`).join("")}</div></label></div>
+    <div class="mf"><span></span><div style="display:flex;gap:10px"><button class="ghost" id="cancel">Cancel</button><button class="primary" id="saveC">Save</button></div></div>`);
+  let chosen=colors[0];
+  $("#cols").querySelectorAll("[data-col]").forEach(b=>b.onclick=()=>{chosen=b.dataset.col;
+    $("#cols").querySelectorAll("button").forEach(x=>x.style.borderColor="transparent"); b.style.borderColor="var(--ink)";});
+  $("#mx").onclick=$("#cancel").onclick=closeModal;
+  $("#saveC").onclick=()=>{ const nm=$("#c_name").value.trim(); if(!nm){$("#c_name").focus();return;}
+    state.finance.cards.push({id:uid(),name:nm,color:chosen}); save(); closeModal(); render(); };
+}
+
+function txModal(){
+  if(!state.finance.cards.length){ finCardModal(); return; }
+  const cardOpts=state.finance.cards.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
+  modal(`<div class="mh"><h3>Log spending</h3><button class="x" id="mx">×</button></div>
+    <div class="mb">
+      <div class="two"><label class="fld">Date<input type="date" id="t_date" value="${todayISO()}"></label>
+        <label class="fld">Amount<input type="number" step="0.01" id="t_amt" placeholder="0.00"></label></div>
+      <label class="fld">Merchant<input id="t_merch" placeholder="Where?"></label>
+      <div class="two"><label class="fld">Category<input id="t_cat" placeholder="e.g. Travel, Food"></label>
+        <label class="fld">Card<select id="t_card">${cardOpts}</select></label></div>
+    </div>
+    <div class="mf"><span></span><div style="display:flex;gap:10px"><button class="ghost" id="cancel">Cancel</button><button class="primary" id="saveT">Save</button></div></div>`);
+  $("#mx").onclick=$("#cancel").onclick=closeModal;
+  $("#saveT").onclick=()=>{ const amt=parseFloat($("#t_amt").value); const merch=$("#t_merch").value.trim();
+    if(isNaN(amt)||!merch){ $("#t_merch").focus(); return; }
+    state.finance.txns.push({id:uid(),date:$("#t_date").value,amount:amt,merchant:merch,category:$("#t_cat").value.trim(),cardId:$("#t_card").value});
+    save(); closeModal(); render(); };
+}
+
+/* ---------- wiring ---------- */
+function wire(){
+  // domain pills
+  document.querySelectorAll("[data-dom]").forEach(b=>b.onclick=()=>{ activeDomain=b.dataset.dom; activeProject=null; render(); });
+  // projects
+  document.querySelectorAll("[data-proj]").forEach(b=>b.onclick=()=>{ activeProject=b.dataset.proj; render(); });
+  const ap=$("#addProj"); if(ap) ap.onclick=()=>projModal();
+  const rp=$("#renameProj"); if(rp) rp.onclick=()=>projModal(activeProject);
+  const dp=$("#delProj"); if(dp) dp.onclick=()=>{ if(confirm("Delete this project and its cards?")){
+    state.cards=state.cards.filter(c=>c.projectId!==activeProject);
+    state.projects=state.projects.filter(p=>p.id!==activeProject); activeProject=null; save(); render(); }};
+  // cards
+  document.querySelectorAll("[data-card]").forEach(el=>{
+    el.onclick=()=>cardModal(el.dataset.card);
+    el.addEventListener("dragstart",e=>{ e.dataTransfer.setData("id",el.dataset.card); });
+  });
+  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>cardModal(null,b.dataset.add));
+  // drag drop
+  document.querySelectorAll(".col").forEach(col=>{
+    col.addEventListener("dragover",e=>{e.preventDefault(); col.classList.add("drag");});
+    col.addEventListener("dragleave",()=>col.classList.remove("drag"));
+    col.addEventListener("drop",e=>{ e.preventDefault(); col.classList.remove("drag");
+      const id=e.dataTransfer.getData("id"); const c=state.cards.find(x=>x.id===id);
+      if(c){ c.status=col.dataset.status; save(); render(); } });
+  });
+  // snapshot
+  const sd=$("#snapDom"); if(sd) sd.onchange=()=>{ state.settings.snapDomain=sd.value; save(); render(); };
+  // finances
+  const af=$("#addFinCard"); if(af) af.onclick=finCardModal;
+  const at=$("#addTx"); if(at) at.onclick=txModal;
+  const fm=$("#finMonth"); if(fm) fm.onchange=()=>{ state._finMonth=fm.value; render(); };
+  document.querySelectorAll("[data-deltx]").forEach(b=>b.onclick=()=>{ state.finance.txns=state.finance.txns.filter(t=>t.id!==b.dataset.deltx); save(); render(); });
+}
+// tab nav
+$("#tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  $("#tabs").querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); view=b.dataset.tab; render();
+});
+// export / import
+$("#exportBtn").onclick=()=>{ const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`meridian-backup-${todayISO()}.json`; a.click(); };
+$("#importBtn").onclick=()=>$("#importFile").click();
+$("#importFile").onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader();
+  r.onload=()=>{ try{ state=JSON.parse(r.result); if(typeof state._finMonth!=="undefined") delete state._finMonth; save(); render(); }catch(err){ alert("That file couldn't be read as a Meridian backup."); } }; r.readAsText(f); };
+
+render();
+</script>
+</body>
+</html>
